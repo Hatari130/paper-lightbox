@@ -4,6 +4,7 @@
 
 **Turn ANY photo, illustration, cartoon, or landmark into a museum-grade 6–8 layer laser-cuttable SVG set & interactive Three.js 3D Paper-Cut Lightbox (纸雕灯).**
 
+[![Live 3D Demo](https://img.shields.io/badge/Live_3D_Demo-南京大学北大楼_在线预览-f6c478.svg?style=flat-square&logo=githubpages&logoColor=white)](https://hatari130.github.io/paper-lightbox/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f6c478.svg?style=flat-square)](./LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776ab.svg?style=flat-square&logo=python&logoColor=white)](#requirements)
 [![Three.js](https://img.shields.io/badge/Three.js-Interactive_3D-111111.svg?style=flat-square&logo=threedotjs&logoColor=white)](#3d-gallery-viewer)
@@ -15,7 +16,7 @@
 
 ## ✨ Showcase · 实拍效果预览
 
-### 1. 南京大学北大楼 · 8 层校园地标纸雕灯
+### 1. 南京大学北大楼 · 8 层校园地标纸雕灯 — [**🚀 点击在线 3D 交互体验 (Live Demo)**](https://hatari130.github.io/paper-lightbox/)
 
 | 3D 交互展厅预览 | 8 层激光切割 SVG 完整逐层拆解 |
 | :---: | :---: |
