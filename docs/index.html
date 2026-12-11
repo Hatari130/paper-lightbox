@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NJU 南京大学北大楼 · AI 高精度 3D 纸雕灯 & 分层 SVG</title>
+  <title>南京大学北大楼纸雕灯</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #111216;
@@ -56,7 +59,10 @@
       transition: background 0.3s, box-shadow 0.3s;
     }
 
-    .brand-title { font-size: 14px; font-weight: 600; letter-spacing: 0.4px; }
+    .brand-title {
+      font-family: "ZCOOL KuaiLe", "YouYuan", "PingFang SC", cursive, sans-serif;
+      font-size: 20px; font-weight: 400; letter-spacing: 1.5px; color: #fff6e6;
+    }
     .brand-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .ref-card {
@@ -87,7 +93,7 @@
 
     .panel {
       position: fixed;
-      top: 18px;
+      top: 66px;
       right: 18px;
       bottom: 18px;
       width: 324px;
@@ -101,7 +107,19 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
+    .panel.collapsed { transform: translateX(calc(100% + 36px)); opacity: 0; pointer-events: none; }
+    .drawer-toggle {
+      position: fixed; top: 18px; right: 18px; z-index: 30;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 999px;
+      background: var(--panel); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); color: var(--text);
+      font-size: 12px; font-weight: 500; cursor: pointer;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.36); transition: all 0.2s ease;
+    }
+    .drawer-toggle:hover { border-color: var(--accent); color: #ffe5c2; }
 
     .panel-scroll {
       overflow-y: auto;
@@ -290,23 +308,20 @@
 
   <div class="brand-bar">
     <div class="brand-dot" id="status-dot"></div>
-    <div>
-      <div class="brand-title">南京大学 · 北大楼 AI 高精度 3D 纸雕灯</div>
-      <div class="brand-sub">Depth Anything V2 深度拆层 + vtracer 贝塞尔 SVG + 1:1 微浮雕法线</div>
-    </div>
+    <div class="brand-title">南京大学北大楼纸雕灯</div>
   </div>
 
-  <div class="ref-card" id="ref-card">
-    <img src="./纸雕灯.png" alt="纸雕灯设计原图" onerror="this.parentElement.style.display='none'" />
+  <button class="drawer-toggle" id="btn-drawer-toggle">🎛 收起面板</button>
+
+  <div class="ref-card hidden" id="ref-card">
+    <img src="./ref_nju.png" alt="纸雕灯设计原图" onerror="this.parentElement.style.display='none'" />
     <div class="ref-caption">
       <span>原始设计图</span>
       <span style="cursor:pointer;color:#f4b668" onclick="document.getElementById('ref-card').classList.add('hidden')">隐藏</span>
     </div>
   </div>
 
-  <div class="hint-pill">左键旋转 · 滚轮缩放 · 拖动“分层展开”检视 8 层真实 SVG 立体切割结构</div>
-
-  <aside class="panel">
+  <aside class="panel" id="control-panel">
     <div class="panel-scroll">
       <!-- Render Surface Mode -->
       <div>
@@ -394,6 +409,18 @@
   </aside>
 
   <script src="./layers_data.js?v=12"></script>
+  <script>
+    (function () {
+      const btn = document.getElementById('btn-drawer-toggle');
+      const panel = document.getElementById('control-panel');
+      let open = true;
+      btn.addEventListener('click', () => {
+        open = !open;
+        panel.classList.toggle('collapsed', !open);
+        btn.textContent = open ? '🎛 收起面板' : '🎛 打开控制';
+      });
+    })();
+  </script>
 
   <script type="importmap">
     {
