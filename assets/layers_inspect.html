@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>纸雕灯 SVG 逐层验收</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #12141a; color: #f2efe9; padding: 22px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    h1 { font-size: 19px; margin-bottom: 4px; }
+    .sub { color: #9c9992; font-size: 12.5px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 1440px; }
+    .card {
+      background: #1b1e26; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-title {
+      font-size: 11.5px; font-weight: 600; color: #f4c67c;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .stage {
+      width: 100%; background: #1e2433;
+      border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .stage img, .stage svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .dl {
+      color: #ddd; text-decoration: none; font-size: 10.5px; padding: 2px 7px;
+      border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; flex-shrink: 0;
+    }
+    .dl:hover { background: #f4b668; color: #111; border-color: #f4b668; }
+  </style>
+</head>
+<body>
+  <h1 id="page-title">纸雕灯 · 激光切割 SVG 逐层验收</h1>
+  <div class="sub" id="page-sub">分主体高清 AI 刀模 + vtracer 矢量化 + 3D 叠纸微浮雕</div>
+  <div class="grid" id="grid"></div>
+  <script src="./layers_data.js"></script>
+  <script>
+    const A = window.PAPER_ASSETS || { width: 600, height: 720 };
+    const L = window.PAPER_LAYERS || [];
+    const ratio = `${A.width || 600} / ${A.height || 720}`;
+    document.getElementById('page-title').textContent = `${A.title || '3D 纸雕灯'} · ${L.length} 层 SVG 逐层验收（${A.widthMm || 150}mm × ${A.heightMm || 180}mm）`;
+    if (A.subtitle) document.getElementById('page-sub').textContent = A.subtitle;
+
+    const grid = document.getElementById('grid');
+    const addImg = (title, src) => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div class="card-title"><span>${title}</span></div><div class="stage" style="aspect-ratio:${ratio}"><img src="${src}" /></div>`;
+      grid.appendChild(c);
+    };
+    if (A.refImage) addImg('原始输入图', A.refImage);
+    addImg(`${L.length} 层叠加暖光预览`, './svg_layers/preview_all_layers.svg');
+
+    L.forEach((l) => {
+      const c = document.createElement('div'); c.className = 'card';
+      c.innerHTML = `<div class="card-title"><span>${l.name}</span><a class="dl" href="./svg_layers/${l.id}.svg" download>下载SVG</a></div><div class="stage" style="aspect-ratio:${ratio}">${l.fullSvg || l.svg}</div>`;
+      grid.appendChild(c);
+    });
+  </script>
+</body>
+</html>

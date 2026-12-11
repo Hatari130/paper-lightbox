@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 纸雕灯</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-center: #1e1b26;
+      --bg-edge: #0b0a10;
+      --glass: rgba(24, 21, 30, 0.72);
+      --glass-strong: rgba(28, 25, 36, 0.86);
+      --line: rgba(255, 236, 209, 0.11);
+      --line-hover: rgba(255, 214, 150, 0.28);
+      --text: #f7f3eb;
+      --muted: #a69f96;
+      --accent: #f6c478;
+      --accent-soft: rgba(246, 196, 120, 0.16);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 46% 48%, var(--bg-center) 0%, var(--bg-edge) 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Minimal Cute Floating Title */
+    .title-pill {
+      position: fixed; top: 22px; left: 24px; z-index: 25;
+      display: inline-flex; align-items: center; gap: 11px;
+      padding: 10px 20px 10px 16px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+      user-select: none;
+    }
+    .lamp-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent), 0 0 4px #fff;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .cute-title {
+      font-family: "ZCOOL KuaiLe", "YouYuan", "PingFang SC", cursive, sans-serif;
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      color: #fff6e6;
+      text-shadow: 0 2px 10px rgba(246, 196, 120, 0.25);
+      line-height: 1.1;
+    }
+
+    /* Top-Right Drawer Toggle Button */
+    .drawer-toggle {
+      position: fixed; top: 22px; right: 24px; z-index: 35;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 15px;
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+      color: var(--text);
+      font-size: 12.5px; font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+      transition: all 0.22s ease;
+    }
+    .drawer-toggle:hover {
+      border-color: var(--line-hover);
+      background: rgba(255, 236, 209, 0.1);
+      transform: translateY(-1px);
+    }
+    .drawer-toggle svg { width: 15px; height: 15px; stroke: var(--accent); }
+
+    /* Collapsible Right Control Drawer */
+    .panel {
+      position: fixed; top: 72px; right: 24px; bottom: 24px; width: 304px; z-index: 30;
+      background: var(--glass-strong);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+    }
+    .panel.collapsed {
+      transform: translateX(calc(100% + 36px));
+      opacity: 0;
+      pointer-events: none;
+    }
+    .panel-scroll {
+      overflow-y: auto; padding: 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 236, 209, 0.16) transparent;
+    }
+    .panel-scroll::-webkit-scrollbar { width: 4px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: rgba(255, 236, 209, 0.16); border-radius: 99px; }
+
+    .card-block {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 236, 209, 0.07);
+      border-radius: 15px;
+      padding: 12px;
+      display: flex; flex-direction: column; gap: 11px;
+    }
+    .block-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; font-weight: 600; letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .block-action {
+      color: var(--accent); cursor: pointer; font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    .block-action:hover { opacity: 0.8; }
+
+    /* Segmented Pill Bar */
+    .seg-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      padding: 3px; border-radius: var(--radius-md);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .seg-bar.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn {
+      appearance: none; border: none; background: transparent;
+      color: var(--muted); border-radius: 9px;
+      padding: 7px 6px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: linear-gradient(180deg, rgba(246, 196, 120, 0.24), rgba(246, 196, 120, 0.12));
+      color: #fff2db;
+      box-shadow: inset 0 0 0 1px rgba(246, 196, 120, 0.42);
+    }
+
+    /* Mood Pills */
+    .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mood-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 6px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted); font-size: 11.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .mood-btn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.16); }
+    .mood-btn.active {
+      color: #fff2db;
+      border-color: rgba(246, 196, 120, 0.55);
+      background: var(--accent-soft);
+    }
+    .orb {
+      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Minimal Sliders */
+    .slider-row { display: flex; flex-direction: column; gap: 6px; }
+    .slider-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: #ddd6cb; }
+    .slider-meta span:last-child { color: var(--accent); font-variant-numeric: tabular-nums; }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+      border-radius: 99px; background: rgba(255, 236, 209, 0.14); outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #1d1a24;
+      box-shadow: 0 0 10px rgba(246, 196, 120, 0.5);
+      cursor: pointer; transition: transform 0.15s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    /* Redesigned Visual Depth Ladder (Layers) */
+    .layer-ladder {
+      position: relative;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .layer-ladder::before {
+      content: "";
+      position: absolute; left: 17px; top: 14px; bottom: 14px; width: 1px;
+      background: linear-gradient(180deg, rgba(246, 196, 120, 0.45), rgba(168, 184, 208, 0.25));
+      pointer-events: none;
+    }
+    .layer-row {
+      position: relative;
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px; border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .layer-row:hover {
+      background: rgba(255, 236, 209, 0.07);
+      border-color: rgba(255, 236, 209, 0.12);
+    }
+    .layer-row.solo {
+      background: var(--accent-soft);
+      border-color: rgba(246, 196, 120, 0.42);
+    }
+    .layer-row.is-hidden { opacity: 0.36; }
+    .layer-badge {
+      position: relative; z-index: 1;
+      width: 20px; height: 20px; border-radius: 7px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: #272330; color: var(--accent);
+      border: 1px solid rgba(246, 196, 120, 0.32);
+    }
+    .layer-row.is-vellum .layer-badge {
+      color: #a8c7f0; border-color: rgba(168, 199, 240, 0.36);
+    }
+    .layer-title {
+      flex: 1; font-size: 12px; color: #eee8de;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .icon-btn {
+      appearance: none; border: none; background: transparent;
+      width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--muted); cursor: pointer; transition: all 0.15s;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text); }
+    .icon-btn.dl:hover { color: var(--accent); }
+    .icon-btn svg { width: 14px; height: 14px; }
+
+    /* Footer Utility Row */
+    .util-row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .soft-btn {
+      appearance: none; border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.04);
+      color: #e6dfd3; border-radius: 10px;
+      padding: 8px 10px; font-size: 11.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.16s ease;
+    }
+    .soft-btn:hover {
+      background: rgba(246, 196, 120, 0.14);
+      border-color: rgba(246, 196, 120, 0.42);
+      color: #fff2db;
+    }
+
+    /* Subtle Reference Photo Card (hidden by default for clean gallery look) */
+    .ref-card {
+      position: fixed; bottom: 24px; left: 24px; z-index: 25;
+      background: var(--glass-strong);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 8px; width: 148px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48);
+      transition: opacity 0.24s ease, transform 0.24s ease;
+    }
+    .ref-card.hidden { opacity: 0; pointer-events: none; transform: translateY(14px) scale(0.96); }
+    .ref-card img { width: 100%; border-radius: 10px; display: block; }
+    .ref-caption {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 6px; padding: 0 2px; font-size: 11px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Minimal Cute Title -->
+  <div class="title-pill">
+    <span class="lamp-dot" id="status-dot"></span>
+    <span class="cute-title" id="brand-title">纸雕灯</span>
+  </div>
+
+  <!-- Collapsible Drawer Toggle -->
+  <button class="drawer-toggle" id="btn-drawer-toggle" aria-expanded="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+      <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+      <line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/>
+    </svg>
+    <span id="drawer-toggle-text">收起面板</span>
+  </button>
+
+  <!-- Reference Photo (toggled on demand) -->
+  <div class="ref-card hidden" id="ref-card">
+    <img id="ref-img" src="" alt="原图" />
+    <div class="ref-caption">
+      <span>原图参考</span>
+      <span style="cursor:pointer;color:var(--accent)" onclick="document.getElementById('ref-card').classList.add('hidden')">关闭</span>
+    </div>
+  </div>
+
+  <!-- Right Control Drawer -->
+  <aside class="panel" id="control-panel">
+    <div class="panel-scroll">
+      <div class="card-block">
+        <div class="block-head"><span>纸张与灯光</span><span id="mode-label" style="color:var(--accent);">已开灯</span></div>
+        <div class="seg-bar" id="surface-modes">
+          <button class="seg-btn active" data-surface="white">素白纸雕</button>
+          <button class="seg-btn" data-surface="craft">彩纸拼贴</button>
+        </div>
+        <div class="seg-bar">
+          <button class="seg-btn active" id="btn-light-on">开启背光</button>
+          <button class="seg-btn" id="btn-light-off">自然关灯</button>
+        </div>
+        <div class="mood-row">
+          <button class="mood-btn active" data-mood="warm"><span class="orb" style="color:#ffcf6e;background:#ffcf6e"></span>暖金</button>
+          <button class="mood-btn" data-mood="winter"><span class="orb" style="color:#78bfff;background:#78bfff"></span>冰蓝</button>
+          <button class="mood-btn" data-mood="aurora"><span class="orb" style="color:#58dec0;background:#58dec0"></span>极光</button>
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>分层展开</span><span id="val-explode">0%</span></div>
+          <input type="range" id="sl-explode" min="0" max="100" value="0" />
+        </div>
+        <div class="slider-row">
+          <div class="slider-meta"><span>背光亮度</span><span id="val-bright">95%</span></div>
+          <input type="range" id="sl-bright" min="20" max="140" value="95" />
+        </div>
+      </div>
+
+      <div class="card-block">
+        <div class="block-head"><span>观赏视角</span></div>
+        <div class="seg-bar cols-4" id="cam-bar">
+          <button class="seg-btn" id="cam-front">正面</button>
+          <button class="seg-btn active" id="cam-hero">立体</button>
+          <button class="seg-btn" id="cam-side">侧视</button>
+          <button class="seg-btn" id="cam-orbit">旋转</button>
+        </div>
+      </div>
+
+      <div class="card-block">
+        <div class="block-head">
+          <span id="layers-heading">纸雕图层</span>
+          <span class="block-action" id="btn-show-all">全部显示</span>
+        </div>
+        <div class="layer-ladder" id="layer-list"></div>
+      </div>
+
+      <div class="util-row">
+        <button class="soft-btn" id="btn-toggle-ref">原图对比</button>
+        <button class="soft-btn" id="btn-dl-all">下载全部 SVG</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="./layers_data.js"></script>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
+
+    const ASSETS = window.PAPER_ASSETS || { width: 600, height: 720, title: '纸雕灯' };
+    const RAW_LAYERS = window.PAPER_LAYERS || [];
+    const SVG_W = ASSETS.width || 600, SVG_H = ASSETS.height || 720;
+
+    // Format a clean, cute short title like "欧式圣诞小镇纸雕灯"
+    function formatCuteTitle(raw) {
+      let base = String(raw || '艺术纸雕灯').split(/[·|｜—–-]/)[0].trim();
+      base = base.replace(/纸雕灯$/, '').trim();
+      return `${base || '艺术'}纸雕灯`;
+    }
+    function formatShortLayerName(raw) {
+      const s = String(raw || '');
+      const parts = s.split('·');
+      return (parts.length > 1 ? parts.slice(1).join('·') : s).trim();
+    }
+
+    const cuteTitle = formatCuteTitle(ASSETS.title);
+    document.title = cuteTitle;
+    document.getElementById('brand-title').textContent = cuteTitle;
+    document.getElementById('layers-heading').textContent = `纸雕层次（共 ${RAW_LAYERS.length} 层）`;
+    if (ASSETS.refImage) document.getElementById('ref-img').src = ASSETS.refImage;
+
+    // Collapsible Drawer
+    const panelEl = document.getElementById('control-panel');
+    const toggleBtn = document.getElementById('btn-drawer-toggle');
+    const toggleTxt = document.getElementById('drawer-toggle-text');
+    let panelOpen = true;
+    toggleBtn.addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panelEl.classList.toggle('collapsed', !panelOpen);
+      toggleBtn.setAttribute('aria-expanded', String(panelOpen));
+      toggleTxt.textContent = panelOpen ? '收起面板' : '打开控制';
+    });
+
+    const SCALE = 5.6 / Math.max(SVG_W, SVG_H);
+    const INNER_W = SVG_W * SCALE, INNER_H = SVG_H * SCALE;
+    const FRAME_BORDER = 0.40;
+    const BASE_SPACING = 0.165;
+    const BOX_DEPTH = Math.max(1.45, RAW_LAYERS.length * BASE_SPACING + 0.42);
+
+    const scene = new THREE.Scene();
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    document.getElementById('canvas-wrap').appendChild(renderer.domElement);
+
+    const CAM_Z = Math.max(10.8, (INNER_H + FRAME_BORDER * 2) * 2.12);
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(1.8, 0.2, CAM_Z);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true; controls.dampingFactor = 0.06;
+    controls.minDistance = 4.2; controls.maxDistance = 24;
+
+    function makePaperGrain() {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const ctx = c.getContext('2d'); const img = ctx.createImageData(512, 512);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const n = 128 + (Math.random() - 0.5) * 40;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = n; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3);
+      return tex;
+    }
+    const paperGrain = makePaperGrain();
+
+    const lightboxGroup = new THREE.Group();
+    scene.add(lightboxGroup);
+
+    function roundedRect(w, h, r) {
+      const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    const frameShape = roundedRect(INNER_W + FRAME_BORDER * 2, INNER_H + FRAME_BORDER * 2, 0.24);
+    const hole = new THREE.Path();
+    const hw = (INNER_W - 0.14) / 2, hh = (INNER_H - 0.14) / 2;
+    hole.moveTo(-hw, -hh); hole.lineTo(-hw, hh); hole.lineTo(hw, hh); hole.lineTo(hw, -hh); hole.closePath();
+    frameShape.holes.push(hole);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xf4f3ef, roughness: 0.82, bumpMap: paperGrain, bumpScale: 0.003 });
+    const frameGeo = new THREE.ExtrudeGeometry(frameShape, { depth: BOX_DEPTH, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 4 });
+    frameGeo.translate(0, 0, -BOX_DEPTH / 2);
+    const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+    frameMesh.castShadow = true; frameMesh.receiveShadow = true;
+    lightboxGroup.add(frameMesh);
+
+    const backBoard = new THREE.Mesh(new THREE.BoxGeometry(INNER_W + FRAME_BORDER * 1.6, INNER_H + FRAME_BORDER * 1.6, 0.08), frameMat);
+    backBoard.position.z = -BOX_DEPTH / 2 - 0.02;
+    lightboxGroup.add(backBoard);
+
+    const MOODS = {
+      warm:   { top: '#fff9dc', mid: '#ffce6b', bot: '#eb8f34', led: '#ffbe4f', dot: '#ffcf6e', bg: '#211c26' },
+      winter: { top: '#eef7ff', mid: '#78bfff', bot: '#1f4f9e', led: '#6cb6ff', dot: '#78bfff', bg: '#141e2e' },
+      aurora: { top: '#e4fff8', mid: '#58dec0', bot: '#1c5c8c', led: '#4cd9bc', dot: '#58dec0', bg: '#122429' },
+    };
+    const diffC = document.createElement('canvas'); diffC.width = diffC.height = 512;
+    const diffCtx = diffC.getContext('2d');
+    const diffTex = new THREE.CanvasTexture(diffC); diffTex.colorSpace = THREE.SRGBColorSpace;
+    function paintDiff(k) {
+      const m = MOODS[k];
+      document.documentElement.style.setProperty('--bg-center', m.bg);
+      const g = diffCtx.createRadialGradient(160, 140, 20, 256, 280, 420);
+      g.addColorStop(0, m.top); g.addColorStop(0.55, m.mid); g.addColorStop(1, m.bot);
+      diffCtx.fillStyle = g; diffCtx.fillRect(0, 0, 512, 512); diffTex.needsUpdate = true;
+    }
+    paintDiff('warm');
+
+    const diffMat = new THREE.MeshStandardMaterial({ map: diffTex, emissiveMap: diffTex, emissive: new THREE.Color('#fff'), emissiveIntensity: 1.9, roughness: 0.9 });
+    const diffMesh = new THREE.Mesh(new THREE.PlaneGeometry(INNER_W - 0.04, INNER_H - 0.04), diffMat);
+    diffMesh.position.z = -BOX_DEPTH / 2 + 0.05;
+    lightboxGroup.add(diffMesh);
+
+    const svgLoader = new SVGLoader();
+    const layerEntries = [];
+    const frontZ = BOX_DEPTH / 2 - 0.16;
+
+    RAW_LAYERS.forEach((layerData, idx) => {
+      const parsed = svgLoader.parse(layerData.svg);
+      const group = new THREE.Group();
+      const isVellum = Boolean(layerData.vellum);
+      const opac = layerData.opacity ?? 1.0;
+
+      const faceMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color), roughness: isVellum ? 0.80 : 0.94, metalness: 0.0,
+        transparent: isVellum, opacity: opac, bumpMap: paperGrain, bumpScale: 0.005,
+        emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0, side: THREE.DoubleSide,
+      });
+      const edgeMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color).multiplyScalar(0.92), roughness: 0.96,
+        transparent: isVellum, opacity: opac, emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0,
+      });
+      const reliefFaceMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color), roughness: 0.92, metalness: 0.0,
+        bumpMap: paperGrain, bumpScale: 0.006, emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0, side: THREE.DoubleSide,
+      });
+      const reliefEdgeMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color).multiplyScalar(0.88), roughness: 0.96,
+        emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0,
+      });
+      const accentFaceMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color), roughness: 0.92, metalness: 0.0,
+        bumpMap: paperGrain, bumpScale: 0.006, emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0, side: THREE.DoubleSide,
+      });
+      const accentEdgeMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(layerData.color).multiplyScalar(0.86), roughness: 0.96,
+        emissive: new THREE.Color('#ffbe4f'), emissiveIntensity: 0.0,
+      });
+
+      const holder = new THREE.Group();
+      let sub = 0;
+      for (const path of parsed.paths) {
+        for (const shape of SVGLoader.createShapes(path)) {
+          const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: false, curveSegments: 8 });
+          const mesh = new THREE.Mesh(geo, [faceMat, edgeMat]);
+          mesh.position.z = (sub++) * 0.00015;
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          holder.add(mesh);
+        }
+      }
+      if (layerData.reliefSvg) {
+        let rSub = 0;
+        for (const path of svgLoader.parse(layerData.reliefSvg).paths) {
+          for (const shape of SVGLoader.createShapes(path)) {
+            const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.024, bevelEnabled: false, curveSegments: 8 });
+            const mesh = new THREE.Mesh(geo, [reliefFaceMat, reliefEdgeMat]);
+            mesh.position.z = 0.032 + (rSub++) * 0.00015;
+            mesh.castShadow = true; mesh.receiveShadow = true;
+            holder.add(mesh);
+          }
+        }
+      }
+      if (layerData.accentSvg) {
+        let aSub = 0;
+        for (const path of svgLoader.parse(layerData.accentSvg).paths) {
+          for (const shape of SVGLoader.createShapes(path)) {
+            const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.034, bevelEnabled: false, curveSegments: 8 });
+            const mesh = new THREE.Mesh(geo, [accentFaceMat, accentEdgeMat]);
+            mesh.position.z = 0.052 + (aSub++) * 0.00015;
+            mesh.castShadow = true; mesh.receiveShadow = true;
+            holder.add(mesh);
+          }
+        }
+      }
+
+      holder.scale.set(SCALE, -SCALE, 1);
+      holder.position.set(-INNER_W / 2, INNER_H / 2, 0);
+      group.add(holder);
+      group.position.z = frontZ - idx * BASE_SPACING;
+      lightboxGroup.add(group);
+      layerEntries.push({ data: layerData, group, holder, faceMat, edgeMat, reliefFaceMat, reliefEdgeMat, accentFaceMat, accentEdgeMat, index: idx, visible: true });
+    });
+
+    const ambient = new THREE.AmbientLight(0xfff6eb, 0.45); scene.add(ambient);
+    const keyLight = new THREE.DirectionalLight(0xfff9f0, 1.35);
+    keyLight.position.set(-4.0, 5.2, 8.0); keyLight.castShadow = true; keyLight.shadow.mapSize.set(2048, 2048);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xdce8fa, 0.45); fillLight.position.set(5.2, -1.5, 5.5); scene.add(fillLight);
+    const innerGlow = new THREE.PointLight(0xffbe4f, 4.5, 12, 1.5); innerGlow.position.set(0, 0.2, -0.35); lightboxGroup.add(innerGlow);
+
+    const state = { surface: 'white', lightOn: true, mood: 'warm', brightness: 0.95, explode: 0.0, autoOrbit: false };
+
+    function applySurface() {
+      layerEntries.forEach((e) => {
+        const baseHex = state.surface === 'white' ? e.data.color : (e.data.craftColor || e.data.color);
+        e.faceMat.color.set(baseHex);
+        e.edgeMat.color.set(baseHex).multiplyScalar(0.90);
+        e.reliefFaceMat.color.set(baseHex);
+        e.reliefEdgeMat.color.set(baseHex).multiplyScalar(0.88);
+        e.accentFaceMat.color.set(baseHex);
+        e.accentEdgeMat.color.set(baseHex).multiplyScalar(0.86);
+      });
+    }
+
+    function applyLighting() {
+      const m = MOODS[state.mood];
+      const dot = document.getElementById('status-dot');
+      dot.style.background = state.lightOn ? m.dot : '#8f8980';
+      dot.style.boxShadow = state.lightOn ? `0 0 14px ${m.dot}, 0 0 4px #fff` : 'none';
+      document.getElementById('mode-label').textContent = state.lightOn ? '已开灯' : '已关灯';
+      const b = state.brightness;
+      if (state.lightOn) {
+        ambient.intensity = 0.36; keyLight.intensity = 0.95; fillLight.intensity = 0.25;
+        diffMat.emissiveIntensity = 2.0 * b; innerGlow.color.set(m.led); innerGlow.intensity = 4.6 * b;
+        const ledC = new THREE.Color(m.led);
+        layerEntries.forEach((e) => {
+          const t = e.index / Math.max(1, layerEntries.length - 1);
+          const trans = (0.04 + Math.pow(t, 1.45) * 0.46) * b;
+          e.faceMat.emissive.copy(ledC); e.faceMat.emissiveIntensity = trans;
+          e.edgeMat.emissive.copy(ledC); e.edgeMat.emissiveIntensity = trans * 1.25;
+          e.reliefFaceMat.emissive.copy(ledC); e.reliefFaceMat.emissiveIntensity = trans * 0.42;
+          e.reliefEdgeMat.emissive.copy(ledC); e.reliefEdgeMat.emissiveIntensity = trans * 0.6;
+          e.accentFaceMat.emissive.copy(ledC); e.accentFaceMat.emissiveIntensity = trans * 0.25;
+          e.accentEdgeMat.emissive.copy(ledC); e.accentEdgeMat.emissiveIntensity = trans * 0.35;
+        });
+      } else {
+        ambient.intensity = 0.82; keyLight.intensity = 1.65; fillLight.intensity = 0.55;
+        diffMat.emissiveIntensity = 0.0; innerGlow.intensity = 0.0;
+        layerEntries.forEach((e) => {
+          e.faceMat.emissiveIntensity = 0.0; e.edgeMat.emissiveIntensity = 0.0;
+          e.reliefFaceMat.emissiveIntensity = 0.0; e.reliefEdgeMat.emissiveIntensity = 0.0;
+          e.accentFaceMat.emissiveIntensity = 0.0; e.accentEdgeMat.emissiveIntensity = 0.0;
+        });
+      }
+    }
+
+    function applyExplode() {
+      const spread = state.explode * 0.65;
+      layerEntries.forEach((e) => { e.targetZ = frontZ - e.index * (BASE_SPACING + spread) + state.explode * 1.4; });
+    }
+
+    applySurface(); applyLighting(); applyExplode();
+
+    function downloadSVG(filename, svgStr) {
+      const url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    const EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const EYE_OFF  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+    const DL_ICON  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
+
+    const listEl = document.getElementById('layer-list');
+    function syncLayerUI() {
+      const visibleCount = layerEntries.filter((x) => x.visible).length;
+      layerEntries.forEach((x, i) => {
+        const row = listEl.children[i];
+        row.classList.toggle('is-hidden', !x.visible);
+        row.classList.toggle('solo', visibleCount === 1 && x.visible);
+        row.querySelector('.eye').innerHTML = x.visible ? EYE_OPEN : EYE_OFF;
+      });
+    }
+
+    layerEntries.forEach((e, idx) => {
+      const row = document.createElement('div');
+      row.className = `layer-row${e.data.vellum ? ' is-vellum' : ''}`;
+      const badge = document.createElement('span');
+      badge.className = 'layer-badge';
+      badge.textContent = String(idx + 1).padStart(2, '0');
+      const title = document.createElement('span');
+      title.className = 'layer-title';
+      title.textContent = formatShortLayerName(e.data.name);
+      title.title = '点击单独聚焦此层，再次点击恢复全部';
+      title.addEventListener('click', () => {
+        const othersVisible = layerEntries.some((x) => x !== e && x.visible);
+        layerEntries.forEach((x) => { x.visible = othersVisible ? (x === e) : true; x.group.visible = x.visible; });
+        syncLayerUI();
+      });
+      const eyeBtn = document.createElement('button');
+      eyeBtn.className = 'icon-btn eye';
+      eyeBtn.title = '显示/隐藏此层';
+      eyeBtn.innerHTML = EYE_OPEN;
+      eyeBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        e.visible = !e.visible; e.group.visible = e.visible;
+        syncLayerUI();
+      });
+      const dlBtn = document.createElement('button');
+      dlBtn.className = 'icon-btn dl';
+      dlBtn.title = '下载本层 SVG';
+      dlBtn.innerHTML = DL_ICON;
+      dlBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        downloadSVG(`${e.data.id}.svg`, e.data.fullSvg || e.data.svg);
+      });
+      row.append(badge, title, eyeBtn, dlBtn);
+      listEl.appendChild(row);
+    });
+
+    document.getElementById('btn-show-all').addEventListener('click', () => {
+      layerEntries.forEach((x) => { x.visible = true; x.group.visible = true; });
+      syncLayerUI();
+    });
+    document.getElementById('btn-dl-all').addEventListener('click', () => {
+      layerEntries.forEach((e, i) => setTimeout(() => downloadSVG(`${e.data.id}.svg`, e.data.fullSvg || e.data.svg), i * 180));
+    });
+    document.getElementById('btn-toggle-ref').addEventListener('click', () => {
+      if (ASSETS.refImage) document.getElementById('ref-card').classList.toggle('hidden');
+    });
+
+    document.querySelectorAll('#surface-modes .seg-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#surface-modes .seg-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active'); state.surface = b.dataset.surface; applySurface(); applyLighting();
+      });
+    });
+
+    const bOn = document.getElementById('btn-light-on'), bOff = document.getElementById('btn-light-off');
+    bOn.addEventListener('click', () => { state.lightOn = true; bOn.classList.add('active'); bOff.classList.remove('active'); applyLighting(); });
+    bOff.addEventListener('click', () => { state.lightOn = false; bOff.classList.add('active'); bOn.classList.remove('active'); applyLighting(); });
+    document.querySelectorAll('.mood-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.mood-btn').forEach((x) => x.classList.remove('active'));
+        b.classList.add('active'); state.mood = b.dataset.mood; state.lightOn = true; bOn.classList.add('active'); bOff.classList.remove('active');
+        paintDiff(state.mood); applyLighting();
+      });
+    });
+    document.getElementById('sl-explode').addEventListener('input', (ev) => {
+      state.explode = Number(ev.target.value) / 100; document.getElementById('val-explode').textContent = `${ev.target.value}%`; applyExplode();
+    });
+    document.getElementById('sl-bright').addEventListener('input', (ev) => {
+      state.brightness = Number(ev.target.value) / 100; document.getElementById('val-bright').textContent = `${ev.target.value}%`; applyLighting();
+    });
+
+    let camTarget = null;
+    const setCamActive = (id) => {
+      ['cam-front', 'cam-hero', 'cam-side'].forEach((k) => document.getElementById(k).classList.toggle('active', k === id));
+    };
+    const moveCam = (p, l = [0, 0, 0]) => { camTarget = { pos: new THREE.Vector3(...p), look: new THREE.Vector3(...l) }; };
+    document.getElementById('cam-front').addEventListener('click', () => { setCamActive('cam-front'); moveCam([0, 0, CAM_Z]); });
+    document.getElementById('cam-hero').addEventListener('click', () => { setCamActive('cam-hero'); moveCam([1.8, 0.2, CAM_Z]); });
+    document.getElementById('cam-side').addEventListener('click', () => {
+      setCamActive('cam-side');
+      if (state.explode < 0.4) { state.explode = 0.7; document.getElementById('sl-explode').value = 70; document.getElementById('val-explode').textContent = '70%'; applyExplode(); }
+      moveCam([8.8, 0.9, 6.8], [0, 0, -0.3]);
+    });
+    document.getElementById('cam-orbit').addEventListener('click', (e) => {
+      state.autoOrbit = !state.autoOrbit; e.currentTarget.classList.toggle('active', state.autoOrbit); controls.autoRotate = state.autoOrbit; controls.autoRotateSpeed = 1.4;
+    });
+    controls.addEventListener('start', () => { camTarget = null; });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      for (const e of layerEntries) {
+        if (e.targetZ !== undefined) e.group.position.z += (e.targetZ - e.group.position.z) * Math.min(1, dt * 10);
+      }
+      if (camTarget) {
+        camera.position.lerp(camTarget.pos, Math.min(1, dt * 5.5));
+        controls.target.lerp(camTarget.look, Math.min(1, dt * 5.5));
+        if (camera.position.distanceTo(camTarget.pos) < 0.03) camTarget = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    animate();
+  </script>
+</body>
+</html>
