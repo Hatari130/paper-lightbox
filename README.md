@@ -17,15 +17,27 @@
 
 ### 1. 欧式圣诞小镇 · 7 层纯素白星空纸雕灯
 
-| 3D 交互展厅预览 | 7 层激光切割 SVG 逐层拆解 |
+| 3D 交互展厅预览 | 7 层激光切割 SVG 完整逐层拆解 |
 | :---: | :---: |
 | ![European Christmas Village 3D](./docs/screenshots/showcase_christmas_3d.png) | ![European Christmas Village Layers](./docs/screenshots/showcase_christmas_layers.png) |
 
 ### 2. 吉伊卡哇冬日木屋 · 8 层通透微镂空纸雕灯
 
-| 3D 交互展厅预览 | 8 层激光切割 SVG 逐层拆解 |
+| 3D 交互展厅预览 | 8 层激光切割 SVG 完整逐层拆解 |
 | :---: | :---: |
 | ![Chiikawa Winter Cabin 3D](./docs/screenshots/showcase_chiikawa_3d.png) | ![Chiikawa Winter Cabin Layers](./docs/screenshots/showcase_chiikawa_layers.png) |
+
+### 3. 南京大学北大楼 · 8 层校园地标纸雕灯
+
+| 3D 交互展厅预览 | 8 层激光切割 SVG 完整逐层拆解 |
+| :---: | :---: |
+| ![NJU Bei Da Lou 3D](./docs/screenshots/showcase_nju_3d.png) | ![NJU Bei Da Lou Layers](./docs/screenshots/showcase_nju_layers.png) |
+
+### 4. 史努比圣诞夜 · 6 层卡通纸雕灯
+
+| 3D 交互展厅预览 | 6 层激光切割 SVG 完整逐层拆解 |
+| :---: | :---: |
+| ![Snoopy Christmas 3D](./docs/screenshots/showcase_snoopy_3d.png) | ![Snoopy Christmas Layers](./docs/screenshots/showcase_snoopy_layers.png) |
 
 ---
 
